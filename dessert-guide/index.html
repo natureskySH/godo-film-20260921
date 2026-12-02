@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>디저트 촬영 가이드북</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --text-main: #f3f4f6;
+      --text-sub: #9ca3af;
+      --accent-red: #ff3333;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: 520px;
+      margin: 0 auto;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ================= 1. COVER ================= */
+    #cover-screen {
+      justify-content: space-between;
+      align-items: center;
+      padding: max(var(--safe-top), 24px) 24px calc(var(--safe-bottom) + 28px);
+    }
+
+    .cover-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      z-index: 1;
+      filter: brightness(0.62) contrast(1.05);
+    }
+
+    .cover-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(11, 12, 16, 0.45) 0%,
+        rgba(11, 12, 16, 0.7) 55%,
+        rgba(11, 12, 16, 0.94) 100%
+      );
+      z-index: 2;
+    }
+
+    .cover-content {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cover-top-spacer { height: 40px; }
+
+    .cover-center {
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .cover-title {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.9px;
+      color: #ffffff;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+      word-break: keep-all;
+    }
+
+    .cover-bottom {
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .btn-start-simple {
+      width: 100%;
+      padding: 16px;
+      background: #ffffff;
+      color: #111827;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn-start-simple:active {
+      transform: scale(0.98);
+      background-color: #f3f4f6;
+    }
+
+    /* ================= 2. MAIN SCREEN ================= */
+    #main-screen { justify-content: space-between; }
+
+    /* Top progress line (YouTube-style red bar, 4px) */
+    .progress-track {
+      flex: 0 0 auto;
+      position: relative;
+      width: 100%;
+      height: 4px;
+      margin-top: var(--safe-top);
+      background: rgba(255, 255, 255, 0.12);
+      z-index: 20;
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: 12.5%;
+      background: var(--accent-red);
+      box-shadow: 0 0 8px rgba(255, 51, 51, 0.7);
+      transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .tab-content {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tab-content.active { display: flex; }
+
+    /* Plan page indicator */
+    .top-action-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px 4px;
+      z-index: 10;
+    }
+
+    .plan-top-info {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
+    /* Common Stage for Photo and Plan */
+    .viewer-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000;
+      padding: 8px 60px;
+    }
+
+    .img-stack {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .viewer-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.08s ease;
+    }
+
+    .viewer-img.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Nav Arrows outside the image */
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-size: 30px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 5;
+      padding: 0;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+      transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .nav-arrow .arrow-glyph {
+      display: block;
+      font-size: 38px;
+      line-height: 1;
+      transform: translateY(-1px);
+    }
+
+    .nav-arrow.prev { left: 6px; }
+    .nav-arrow.next { right: 6px; }
+
+    .nav-arrow:active { background: rgba(0, 0, 0, 0.65); }
+
+    .nav-arrow:disabled {
+      opacity: 0.18;
+      pointer-events: none;
+    }
+
+    /* ================= VIDEO TAB ================= */
+    #tab-video {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .video-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: -0.3px;
+    }
+
+    /* ================= 3. BOTTOM NAV (3-SPLIT GRID) ================= */
+    .bottom-nav {
+      flex: 0 0 auto;
+      height: calc(48px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: #0e1015;
+      border-top: 1px solid var(--border-color);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      z-index: 40;
+    }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-color);
+      color: #6b7280;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .nav-item:last-child {
+      border-right: none;
+    }
+
+    .nav-item:active {
+      color: #d1d5db;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-item.active {
+      color: #ffffff;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Active Tab Top Line: Spans 100% of the menu item */
+    .nav-item.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: var(--accent-red);
+      box-shadow: 0 0 6px rgba(255, 51, 51, 0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. COVER SCREEN ==================== -->
+  <section id="cover-screen" class="screen active">
+    <img src="cover.jpg" alt="디저트 촬영 가이드북 배경" class="cover-bg">
+    <div class="cover-overlay"></div>
+
+    <div class="cover-content">
+      <div class="cover-top-spacer"></div>
+      <div class="cover-center">
+        <h1 class="cover-title">디저트 촬영<br>가이드북</h1>
+      </div>
+      <div class="cover-bottom">
+        <button id="btn-start-guide" class="btn-start-simple">시작하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. MAIN SCREEN ==================== -->
+  <section id="main-screen" class="screen">
+
+    <!-- Top progress line (YouTube-style red bar, 4px) -->
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+
+    <!-- TAB 1 : PLAN (기획안 PDF 6 Pages) -->
+    <div id="tab-plan" class="tab-content">
+      <div class="top-action-bar">
+        <span id="plan-counter" class="plan-top-info">기획안 · 01 / 06</span>
+      </div>
+
+      <div class="viewer-stage" id="plan-stage">
+        <div class="img-stack">
+          <img id="plan-img-0" class="viewer-img active" src="plan_p1.jpg" alt="기획안 1페이지" loading="eager" decoding="sync">
+          <img id="plan-img-1" class="viewer-img" src="plan_p2.jpg" alt="기획안 2페이지" loading="eager" decoding="sync">
+          <img id="plan-img-2" class="viewer-img" src="plan_p3.jpg" alt="기획안 3페이지" loading="eager" decoding="sync">
+          <img id="plan-img-3" class="viewer-img" src="plan_p4.jpg" alt="기획안 4페이지" loading="eager" decoding="sync">
+          <img id="plan-img-4" class="viewer-img" src="plan_p5.jpg" alt="기획안 5페이지" loading="eager" decoding="sync">
+          <img id="plan-img-5" class="viewer-img" src="plan_p6.jpg" alt="기획안 6페이지" loading="eager" decoding="sync">
+        </div>
+
+        <button id="btn-plan-prev" class="nav-arrow prev" aria-label="이전 페이지"><span class="arrow-glyph">‹</span></button>
+        <button id="btn-plan-next" class="nav-arrow next" aria-label="다음 페이지"><span class="arrow-glyph">›</span></button>
+      </div>
+    </div>
+
+    <!-- TAB 2 : PHOTO (사진 가이드 8 Shots) -->
+    <div id="tab-photo" class="tab-content active">
+      <div class="viewer-stage" id="photo-stage">
+        <div class="img-stack">
+          <img id="img-0" class="viewer-img active" src="shot1.jpg" alt="1. 옆에서 촬영" loading="eager" decoding="sync">
+          <img id="img-1" class="viewer-img" src="shot2.jpg" alt="2. 기본 45도 촬영" loading="eager" decoding="sync">
+          <img id="img-2" class="viewer-img" src="shot3.jpg" alt="3. 테이블 모서리 구도" loading="eager" decoding="sync">
+          <img id="img-3" class="viewer-img" src="shot4.jpg" alt="4. 정중앙 구도" loading="eager" decoding="sync">
+          <img id="img-4" class="viewer-img" src="shot5.jpg" alt="5. 원형 테이블 구도" loading="eager" decoding="sync">
+          <img id="img-5" class="viewer-img" src="shot6.jpg" alt="6. 1인칭 테이블샷" loading="eager" decoding="sync">
+          <img id="img-6" class="viewer-img" src="shot7.jpg" alt="7. 사각 테이블 구도" loading="eager" decoding="sync">
+          <img id="img-7" class="viewer-img" src="shot8.jpg" alt="8. 자연광 촬영" loading="eager" decoding="sync">
+        </div>
+
+        <button id="btn-prev-shot" class="nav-arrow prev" aria-label="이전 컷"><span class="arrow-glyph">‹</span></button>
+        <button id="btn-next-shot" class="nav-arrow next" aria-label="다음 컷"><span class="arrow-glyph">›</span></button>
+      </div>
+    </div>
+
+    <!-- TAB 3 : VIDEO (동영상 가이드) -->
+    <div id="tab-video" class="tab-content">
+      <h2 class="video-title">영상 가이드 준비 중</h2>
+    </div>
+
+    <!-- BOTTOM NAV (3-SPLIT GRID) -->
+    <nav class="bottom-nav">
+      <button id="nav-btn-plan" class="nav-item">기획안</button>
+      <button id="nav-btn-photo" class="nav-item active">사진</button>
+      <button id="nav-btn-video" class="nav-item">동영상</button>
+    </nav>
+
+  </section>
+
+  <script>
+    const TOTAL_SHOTS = 8;
+    const TOTAL_PLAN_PAGES = 6;
+
+    let currentShotIndex = 0;
+    let currentPlanIndex = 0;
+    let activeTab = 'photo';
+
+    const coverScreen = document.getElementById('cover-screen');
+    const mainScreen = document.getElementById('main-screen');
+    const btnStartGuide = document.getElementById('btn-start-guide');
+
+    const tabPlan = document.getElementById('tab-plan');
+    const tabPhoto = document.getElementById('tab-photo');
+    const tabVideo = document.getElementById('tab-video');
+
+    const navBtnPlan = document.getElementById('nav-btn-plan');
+    const navBtnPhoto = document.getElementById('nav-btn-photo');
+    const navBtnVideo = document.getElementById('nav-btn-video');
+
+    const btnPrev = document.getElementById('btn-prev-shot');
+    const btnNext = document.getElementById('btn-next-shot');
+    const progressFill = document.getElementById('progress-fill');
+
+    const btnPlanPrev = document.getElementById('btn-plan-prev');
+    const btnPlanNext = document.getElementById('btn-plan-next');
+    const planCounter = document.getElementById('plan-counter');
+
+    // Preload & decode images immediately
+    for (let i = 0; i < TOTAL_SHOTS; i++) {
+      const el = document.getElementById('img-' + i);
+      if (el && el.decode) el.decode().catch(() => {});
+    }
+    for (let i = 0; i < TOTAL_PLAN_PAGES; i++) {
+      const el = document.getElementById('plan-img-' + i);
+      if (el && el.decode) el.decode().catch(() => {});
+    }
+
+    // Fullscreen helper
+    function enterFullscreen() {
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.mozRequestFullScreen) {
+        el.mozRequestFullScreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+      }
+    }
+
+    // Render Photo Tab
+    function renderPhoto() {
+      for (let i = 0; i < TOTAL_SHOTS; i++) {
+        const imgEl = document.getElementById('img-' + i);
+        if (imgEl) {
+          imgEl.classList.toggle('active', i === currentShotIndex);
+        }
+      }
+
+      btnPrev.disabled = currentShotIndex === 0;
+      btnNext.disabled = currentShotIndex === TOTAL_SHOTS - 1;
+
+      if (activeTab === 'photo') {
+        progressFill.style.width = ((currentShotIndex + 1) / TOTAL_SHOTS * 100) + '%';
+      }
+    }
+
+    function goToShot(nextIndex) {
+      if (nextIndex < 0 || nextIndex >= TOTAL_SHOTS) return;
+      currentShotIndex = nextIndex;
+      renderPhoto();
+    }
+
+    btnPrev.addEventListener('click', () => goToShot(currentShotIndex - 1));
+    btnNext.addEventListener('click', () => goToShot(currentShotIndex + 1));
+
+    // Photo swipe
+    const photoStage = document.getElementById('photo-stage');
+    let sx = 0, sy = 0;
+    photoStage.addEventListener('touchstart', (e) => {
+      sx = e.changedTouches[0].screenX;
+      sy = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    photoStage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - sx;
+      const dy = e.changedTouches[0].screenY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        goToShot(dx < 0 ? currentShotIndex + 1 : currentShotIndex - 1);
+      }
+    }, { passive: true });
+
+    // Render Plan Tab
+    function renderPlan() {
+      for (let i = 0; i < TOTAL_PLAN_PAGES; i++) {
+        const el = document.getElementById('plan-img-' + i);
+        if (el) {
+          el.classList.toggle('active', i === currentPlanIndex);
+        }
+      }
+      planCounter.textContent = `기획안 · 0${currentPlanIndex + 1} / 0${TOTAL_PLAN_PAGES}`;
+      btnPlanPrev.disabled = currentPlanIndex === 0;
+      btnPlanNext.disabled = currentPlanIndex === TOTAL_PLAN_PAGES - 1;
+
+      if (activeTab === 'plan') {
+        progressFill.style.width = ((currentPlanIndex + 1) / TOTAL_PLAN_PAGES * 100) + '%';
+      }
+    }
+
+    function goToPlanPage(idx) {
+      if (idx < 0 || idx >= TOTAL_PLAN_PAGES) return;
+      currentPlanIndex = idx;
+      renderPlan();
+    }
+
+    btnPlanPrev.addEventListener('click', () => goToPlanPage(currentPlanIndex - 1));
+    btnPlanNext.addEventListener('click', () => goToPlanPage(currentPlanIndex + 1));
+
+    // Plan swipe
+    const planStage = document.getElementById('plan-stage');
+    let psx = 0, psy = 0;
+    planStage.addEventListener('touchstart', (e) => {
+      psx = e.changedTouches[0].screenX;
+      psy = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    planStage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - psx;
+      const dy = e.changedTouches[0].screenY - psy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        goToPlanPage(dx < 0 ? currentPlanIndex + 1 : currentPlanIndex - 1);
+      }
+    }, { passive: true });
+
+    // Switch Tabs
+    function switchTab(tab) {
+      activeTab = tab;
+      tabPlan.classList.toggle('active', tab === 'plan');
+      tabPhoto.classList.toggle('active', tab === 'photo');
+      tabVideo.classList.toggle('active', tab === 'video');
+
+      navBtnPlan.classList.toggle('active', tab === 'plan');
+      navBtnPhoto.classList.toggle('active', tab === 'photo');
+      navBtnVideo.classList.toggle('active', tab === 'video');
+
+      if (tab === 'plan') {
+        renderPlan();
+      } else if (tab === 'photo') {
+        renderPhoto();
+      } else {
+        progressFill.style.width = '100%';
+      }
+    }
+
+    navBtnPlan.addEventListener('click', () => switchTab('plan'));
+    navBtnPhoto.addEventListener('click', () => switchTab('photo'));
+    navBtnVideo.addEventListener('click', () => switchTab('video'));
+
+    // Start button -> enter fullscreen + transition to main screen
+    btnStartGuide.addEventListener('click', () => {
+      enterFullscreen();
+      coverScreen.classList.remove('active');
+      mainScreen.classList.add('active');
+      renderPhoto();
+    });
+
+    renderPhoto();
+    renderPlan();
+  </script>
+</body>
+</html>
